@@ -31,3 +31,11 @@ Tailwind CSS -
 To run the application, use the following command.
 
     flask run --debug
+
+Live links (hosted on AWS EC2) -
+
+| Role | Login | Sign up / Register |
+|---|---|---|
+| Patient | https://13-203-37-16.sslip.io/login | https://13-203-37-16.sslip.io/signup |
+| Doctor | https://13-203-37-16.sslip.io/doc/login | https://13-203-37-16.sslip.io/doc/register |
+| Pharma | https://13-203-37-16.sslip.io/pharma/login | https://13-203-37-16.sslip.io/pharma/register |
