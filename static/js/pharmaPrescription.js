@@ -25,6 +25,14 @@ const handleUserPrescription = async (event) => {
     })
     const jsObj = await response.json()
     console.log(jsObj)
+    if (!response.ok) {
+        document.getElementById("user-prescriptions").textContent = jsObj.error || "Could not look up prescriptions"
+        return
+    }
+    if (jsObj.length === 0) {
+        document.getElementById("user-prescriptions").textContent = "No prescriptions found for this patient"
+        return
+    }
     prescriptionHTML = ""
     jsObj.forEach(ele => {
         prescriptionHTML += `

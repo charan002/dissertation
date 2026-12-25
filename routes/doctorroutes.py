@@ -56,11 +56,12 @@ def doctor_login():
                 'password': request.form.get('password')
             }
             doctor_login_validator(data)
-            user_db_data = collection.find_one({'username': data.get('username')})
+            user_db_data = collection.find_one({'doctorid': data.get('doctorid')})
             if user_db_data != None and data.get('password') == user_db_data['password']:
                 session['doctorid'] = data.get('doctorid')
                 session['usertype'] = 'doctor'
                 return redirect('/doc/')
+            return render_template('doctor/login.html', error='Invalid doctorid or password'), 401
         except Exception as e:
             return jsonify({'error': f'generic error {str(e)}'})
         
@@ -159,7 +160,6 @@ def render_patient_details():
         date_obj = datetime.strptime(item['date'], '%Y-%m-%d')
         item['displayDate'] = date_obj.strftime("%Y-%b-%d")
     changeObjectId(all_user_appointments_db)
-    print(all_user_appointments_db)
     all_user_appointments = {}
     for item in all_user_appointments_db:
         if all_user_appointments.get(item['hospitalname']) is None:
@@ -172,7 +172,6 @@ def render_patient_details():
         'otherUserAppointments': all_user_appointments
         
     }
-    print(data.get('otherUserAppointments'))
     for item in user_appointments:
         date_obj = datetime.strptime(item['date'], '%Y-%m-%d')
         item['displayDate'] = date_obj.strftime("%Y-%b-%d")

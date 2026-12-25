@@ -31,7 +31,7 @@ def changeObjectId(data):
 @user_routes.before_request
 def isAuthenticated():
     try:
-        if (request.path in ['/testmongo', '/doc/test']):
+        if (request.path in ['/doc/test']):
             return
         if (request.path == '/login' or request.path == '/signup') and request.method == 'GET':
             if isUserAuthenticated():
@@ -64,6 +64,7 @@ def user_login():
                 session['usertype'] = 'user'
                 print('authenticated')
                 return redirect('/')
+            return render_template('login.html', error='Invalid username or password'), 401
         except Exception as e:
             return jsonify({'error': f'generic error {str(e)}'})
 
@@ -113,7 +114,6 @@ def home():
         {'date': today},
         {'username': session.get('username')}
     ]}))
-    print(todayAppointments)
     changeObjectId(todayAppointments)
     for item in appointments:
         date_obj = datetime.strptime(item['date'], '%Y-%m-%d')
@@ -131,8 +131,7 @@ def home():
 @user_routes.post('/getsearchresults')
 def get_search_results():
     try:
-        print(request.get_json())
-        data = list(doc_collection.find({'doctortype': request.get_json()['doctype']}))
+        data = list(doc_collection.find({'doctortype': request.get_json()['doctype']}, {'password': 0}))
         print(data)
         timeRepData = list(time_reporting_collection.find({'$and': [
             {'date': {'$eq': request.get_json()['date']}}
@@ -162,14 +161,6 @@ def submit_appointment():
         return jsonify({'status': 'success'})
     except Exception as e:
         return jsonify({'error': f'{str(e)}'})
-
-@user_routes.route('/testmongo')
-def mongo_test():
-    documents_list = list(collection.find())
-    for doc in documents_list:
-        doc['_id'] = None
-    return jsonify(documents_list)
-    
 
 @user_routes.route('/remarksandprescriptions')
 def get_remarks_and_prescriptions():
