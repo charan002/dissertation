@@ -1,6 +1,5 @@
 def signup_validator(data):
     error_exists = False
-    print(data)
     if data.get('firstname') is None:
         print("fn")
         error_exists = True
@@ -21,7 +20,6 @@ def signup_validator(data):
     
 def login_validator(data):
     error_exists = False
-    print(data)
     if data.get("username") is None:
         print("un")
         error_exists = True
@@ -33,7 +31,6 @@ def login_validator(data):
     
 def doctor_signup_validator(data):
     error_exists = False
-    print(data)
     if data.get('firstname') is None:
         print("fn")
         error_exists = True
@@ -57,7 +54,6 @@ def doctor_signup_validator(data):
     
 def doctor_login_validator(data):
     error_exists = False
-    print(data)
     if data.get("doctorid") is None:
         print("di")
         error_exists = True

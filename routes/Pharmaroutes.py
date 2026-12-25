@@ -53,12 +53,13 @@ def pharma_login():
                 'pharmaid': request.form.get('pharmaid'),
                 'password': request.form.get('password')
             }
-            user_db_data = collection.find_one({'username': data.get('username')})
+            user_db_data = collection.find_one({'pharmaid': data.get('pharmaid')})
             if user_db_data != None and data.get('password') == user_db_data['password']:
                 session['pharmaid'] = data.get('pharmaid')
                 session['usertype'] = 'pharmacist'
                 print('authenticated')
                 return redirect('/pharma/')
+            return render_template('pharma/login.html', error='Invalid pharmaid or password'), 401
         except Exception as e:
             return jsonify({'error': f'generic error {str(e)}'})
         
@@ -68,7 +69,6 @@ def user_signup():
         return render_template('/pharma/register.html')
     elif request.method == 'POST':
         try:
-            print('post req', request.form)
             data = {
                 'pharmaid': request.form.get('pharmaid'),
                 'firstname': request.form.get('firstname'),
@@ -77,7 +77,6 @@ def user_signup():
                 'pharmacyname': request.form.get('pharmacyname'),
                 'password': request.form.get('password')
             }
-            print(data)
             collection.insert_one(data)
             session['pharmaid'] = request.form.get('pharmaid')
             session['usertype'] = 'pharmacist'
@@ -114,6 +113,8 @@ def get_prescriptions():
     #print(data)
     #print(data.get('phoneNumber'))
     doc = list(user_collection.find({'phonenumber': data.get('phoneNumber')}))
+    if not doc:
+        return jsonify({'error': 'No patient found with that phone number'}), 404
     #print(doc[0].get('phonenumber'))
     #print(doc[0].get('username'))
     aptmts = list(appointments_collection.find({'$and': [
@@ -121,9 +122,6 @@ def get_prescriptions():
             {'status': "DONE"}
         ]}))
     #print(aptmts)
-    for items in aptmts:
-        print(items.get('prescription', 'Prescription not found'))
-        print(items.get('date'))
     changeObjectId(aptmts)
     return jsonify(aptmts)
 

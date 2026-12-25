@@ -14,6 +14,7 @@
     <main class="px-5 py-5">
         <h2 class="text-3xl">Enter your credentials</h2>
         <br>
+        {% if error %}<p class="text-red-600 py-1">{{ error }}</p>{% endif %}
         <form method="post" action="/pharma/login" class="border-black" >
             <div class="py-1">
                 <label for="pharmaid">Pharma Id</label>
@@ -21,7 +22,7 @@
             </div>
             <div class="py-1">
                 <label for="password">Password</label>
-                <input class="input-box ml-1" name="password"/>
+                <input class="input-box ml-1" name="password" type="password"/>
             </div>
             <br>
             <button class=" rounded-3xl" type="submit">Login</button>   
