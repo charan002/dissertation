@@ -1,6 +1,6 @@
 const logout = async () => {
     console.log("logging out")
-    const res = await fetch('http://127.0.0.1:5000/logout')
+    const res = await fetch('/logout')
     console.log(res)
     if (res.error) {
         console.log("logout error")

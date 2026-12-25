@@ -23,7 +23,7 @@ document.getElementById('time-report-submit-btn').addEventListener("click", asyn
 
 const doctorLogout = async () => {
     console.log("logging out")
-    const res = await fetch('http://127.0.0.1:5000/doc/logout')
+    const res = await fetch('/doc/logout')
     console.log(res)
     if (res.error) {
         console.log("logout error")
