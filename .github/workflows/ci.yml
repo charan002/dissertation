@@ -25,3 +25,65 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t dissertation:ci .
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://13-203-37-16.sslip.io/login
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy on EC2
+        env:
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" bash -s -- "$GITHUB_SHA" <<'EOF'
+          set -euo pipefail
+          SHA="$1"
+          TAG="${SHA:0:7}"
+          echo "==> Deploying $TAG"
+
+          cd ~/dissertation
+          git fetch origin main
+          git reset --hard "$SHA"
+
+          echo "==> Building CSS"
+          sudo docker run --rm -v "$PWD":/src -w /src node:22-slim \
+            sh -c "npm ci && npx tailwindcss -i ./static/styles/style.css -o ./static/styles/output.css --minify"
+
+          echo "==> Building image"
+          sudo docker build -t "dissertation:$TAG" -t dissertation:latest .
+
+          echo "==> Replacing container"
+          sudo docker rm -f app
+          sudo docker run -d --name app --network host --restart unless-stopped dissertation:latest
+
+          echo "==> Health check"
+          for i in $(seq 1 10); do
+            if curl -fsS -o /dev/null http://localhost:5000/login; then
+              echo "Healthy after $i attempt(s)"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "App did not become healthy"
+          sudo docker logs --tail 50 app
+          exit 1
+          EOF
+
+      - name: Public smoke test
+        run: curl -fsS -o /dev/null -w "HTTP %{http_code}\n" https://13-203-37-16.sslip.io/login      
