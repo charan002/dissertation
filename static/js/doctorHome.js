@@ -51,5 +51,5 @@ const handleStatusChange = async (event) => {
 }
 
 const handleAppointmentClick = (username, id) => {
-    window.location.href = `/doc/patientdetails?username=${username}&id=${id}`
+    window.location.href = `/doc/patientdetails?username=${encodeURIComponent(username)}&id=${encodeURIComponent(id)}`
 }

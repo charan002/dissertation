@@ -1,3 +1,6 @@
+// Escape text before inserting it with innerHTML, so user-entered data is shown as text, not run as HTML/JS.
+const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]))
+
 const logout = async () => {
     console.log("logging out")
     const res = await fetch('/pharma/logout')
@@ -37,9 +40,9 @@ const handleUserPrescription = async (event) => {
     jsObj.forEach(ele => {
         prescriptionHTML += `
             <div class="flex items-center rounded-3xl bg-white mb-4 drop-shadow-lg mx-4 p-4 min-w-64">
-                ${ele['date']}  
+                ${escapeHTML(ele['date'])}  
                 -
-                ${ele['prescription']}
+                ${escapeHTML(ele['prescription'])}
                 <br>
             </div>
         `

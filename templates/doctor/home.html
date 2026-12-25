@@ -66,7 +66,8 @@
                 <div class="flex flex-wrap">
                     {% for aptmt in data.appointments %}
                     <div class="rounded-3xl m-2 p-2 bg-white flex hover:cursor-pointer drop-shadow-xl min-w-[300px]"
-                        onclick="handleAppointmentClick('{{aptmt.username}}', '{{aptmt._id}}')">
+                        data-username="{{ aptmt.username }}" data-id="{{ aptmt._id }}"
+                        onclick="handleAppointmentClick(this.dataset.username, this.dataset.id)">
                         <div class="p-2 border-r">
                             {% set dateSplit = aptmt.displayDate.split("-") %}
                             <p class="font-thin text-xs">{{ dateSplit[0] }} {{dateSplit[1]}}</p>

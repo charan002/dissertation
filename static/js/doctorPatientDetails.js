@@ -1,3 +1,6 @@
+// Escape text before inserting it with innerHTML, so user-entered data is shown as text, not run as HTML/JS.
+const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]))
+
 const handleStatusChange = async (event) => {
     event.preventDefault()
     const urlParams = new URLSearchParams(window.location.search)
@@ -50,7 +53,7 @@ const insertEnabledPrescriptionIfStatusInProgress = (data) => {
             <label class="self-center text-2xl">Prescribe below</label>
             <br>
             <textarea class="border h-24 border-black rounded-3xl p-4" id="prescription-content"
-                draggable="false" style="resize: none;">${data["prescription"] ? data["prescription"] : ""}</textarea>
+                draggable="false" style="resize: none;">${escapeHTML(data["prescription"])}</textarea>
         `
     } else if (data['status'] == "DONE") {
         document.getElementById("apptmt-prescription").innerHTML = ` 
@@ -58,7 +61,7 @@ const insertEnabledPrescriptionIfStatusInProgress = (data) => {
             <label class=" self-center text-2xl">Prescription</label>
             <br>
             <textarea class="border h-24 border-black rounded-3xl p-4" id="prescription-content"
-                draggable="false" style="resize: none;" disabled>${data["prescription"] ? data["prescription"] : ""}</textarea>
+                draggable="false" style="resize: none;" disabled>${escapeHTML(data["prescription"])}</textarea>
         `
     } else if (data['status'] == "TODO") {
         document.getElementById("apptmt-prescription").innerHTML = ``
@@ -68,7 +71,7 @@ const insertEnabledPrescriptionIfStatusInProgress = (data) => {
 const insertButtonElement = (data) => {
     if (data["status"] == "INPROGRESS") {
         document.getElementById("prescription-div").innerHTML = `
-            <button data-mydata='${JSON.stringify(data)}' onclick="updatePrescriptionAndRemarks(event)" id="prescription-submit-btn" class="border rounded-3xl">Submit</button>
+            <button data-mydata='${escapeHTML(JSON.stringify(data))}' onclick="updatePrescriptionAndRemarks(event)" id="prescription-submit-btn" class="border rounded-3xl">Submit</button>
         `
     } else {
         document.getElementById("prescription-div").innerHTML = ``
@@ -87,9 +90,9 @@ const insertStatusElement = (data) => {
             <option value="INPROGRESS">Inprogress</option>
             <option value="DONE">Done</option>
         </select>`
-        document.getElementById("apptmt-status").innerHTML = `${data["status"]}`
+        document.getElementById("apptmt-status").textContent = data["status"]
     } else {
-        document.getElementById("apptmt-status").innerHTML = `${data["status"]}`
+        document.getElementById("apptmt-status").textContent = data["status"]
         document.getElementById("apptmt-status-change").innerHTML = ``
     }
 }
@@ -100,14 +103,14 @@ const insertRemarksElement = (data) => {
             <label class="self-center text-2xl">Enter Remarks</label>
             <br>
             <textarea class="border h-24 border-black rounded-3xl p-4" id="remarks-content"
-                draggable="false" style="resize: none;">${data["remarks"] ? data["remarks"] : ""}</textarea>
+                draggable="false" style="resize: none;">${escapeHTML(data["remarks"])}</textarea>
         `
     } else if (data['status'] == "DONE") {
         document.getElementById("apptmt-remarks").innerHTML = `
             <label class="self-center text-2xl">Remarks</label>
             <br>
             <textarea class="border h-24 border-black rounded-3xl p-4" id="remrks-content-disabled"F
-                draggable="false" style="resize: none;" disabled>${data["remarks"] ? data["remarks"] : ""}</textarea>
+                draggable="false" style="resize: none;" disabled>${escapeHTML(data["remarks"])}</textarea>
         `
     } else if (data['status'] == "TODO") {
         document.getElementById("apptmt-remarks").innerHTML = ``
@@ -118,9 +121,9 @@ const handleAppointmentChange = (event) => {
     console.log(event.currentTarget)
     let data = JSON.parse(event.currentTarget.getAttribute("data-mydata"))
     console.log(data)
-    document.getElementById("apptmt-doctorid").innerHTML = data['doctorid']
-    document.getElementById("apptmt-date").innerHTML = data['date']
-    document.getElementById("apptmt-timeslot").innerHTML = data['timeSlot']
+    document.getElementById("apptmt-doctorid").textContent = data['doctorid']
+    document.getElementById("apptmt-date").textContent = data['date']
+    document.getElementById("apptmt-timeslot").textContent = data['timeSlot']
     insertStatusElement(data)
     insertRemarksElement(data)
     insertEnabledPrescriptionIfStatusInProgress(data)
