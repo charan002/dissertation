@@ -8,6 +8,10 @@ from datetime import datetime
 
 from bson import ObjectId
 
+from bson.errors import InvalidId
+
+from flask import abort
+
 doctor_routes = Blueprint('doctor', __name__)
 
 collection = db["doctor"]
@@ -25,6 +29,16 @@ def identifyTypeOfUser():
 def changeObjectId(data):
     for item in data:
         item['_id'] = str(item['_id'])
+
+ALLOWED_STATUSES = {'TODO', 'INPROGRESS', 'DONE'}
+
+def find_own_appointment(appointment_id):
+    """Return the appointment only if it belongs to the logged-in doctor, else None."""
+    try:
+        oid = ObjectId(appointment_id)
+    except (InvalidId, TypeError):
+        return None
+    return appointmentsCollection.find_one({'_id': oid, 'doctorid': session.get('doctorid')})
 
 @doctor_routes.before_request
 def isAuthenticated():
@@ -127,17 +141,25 @@ def home():
 
 @doctor_routes.post('/submit/timereport')
 def submit_time_report():
-    data = {
-        'doctorid': session['doctorid'],
-        **request.get_json()
-    }
+    body = request.get_json(silent=True) or {}
+    fields = {k: body.get(k) for k in ('date', 'starttime', 'endtime')}
+    if not all(isinstance(v, str) and v for v in fields.values()):
+        return jsonify({'error': 'date, starttime and endtime are required'}), 400
+    # doctorid always comes from the session, so a doctor cannot add hours for someone else
+    data = {**fields, 'doctorid': session['doctorid']}
     timeReportCollection.insert_one(data)
-    return jsonify({"tjos": "wor"})
+    return jsonify({'status': 'success'})
 
 @doctor_routes.post('/appointment/changestatus')
 def change_appointment_status():
     try:
-        appointmentsCollection.update_one({'_id': ObjectId(request.get_json()['id'])}, {'$set': {'status': request.get_json()['statusChange']}})
+        body = request.get_json(silent=True) or {}
+        if body.get('statusChange') not in ALLOWED_STATUSES:
+            return jsonify({'error': 'Invalid status'}), 400
+        appointment = find_own_appointment(body.get('id'))
+        if appointment is None:
+            return jsonify({'error': 'Appointment not found'}), 404
+        appointmentsCollection.update_one({'_id': appointment['_id']}, {'$set': {'status': body['statusChange']}})
         return jsonify({'status': 'success'})
     except Exception as e:
         return jsonify({'error': f'{str(e)}'})
@@ -146,7 +168,11 @@ def change_appointment_status():
 def render_patient_details():
     username = request.args.get('username')
     id = request.args.get('id')
-    appointment_data = list(appointmentsCollection.find({'_id': ObjectId(id)}))
+    # A doctor may only open a patient's details (and history) through one of their own appointments with that patient
+    current_appointment = find_own_appointment(id)
+    if current_appointment is None or current_appointment.get('username') != username:
+        abort(404)
+    appointment_data = [current_appointment]
     user_appointments = list(appointmentsCollection.find({'$and': [
         {'doctorid': session.get('doctorid')},
         {'username': username}
@@ -182,15 +208,20 @@ def render_patient_details():
 @doctor_routes.post('/submit/prescriptionAndRemarks')
 def submit_prescription():
     try:
-        id = request.get_json()['id']
-        appointmentsCollection.update_one({'_id': ObjectId(id)}, {'$set': {
-            'prescription': request.get_json()['prescription'],
-            'remarks': request.get_json()['remarks']
+        body = request.get_json(silent=True) or {}
+        appointment = find_own_appointment(body.get('id'))
+        if appointment is None:
+            return jsonify({'error': 'Appointment not found'}), 404
+        prescription, remarks = body.get('prescription', ''), body.get('remarks', '')
+        if not isinstance(prescription, str) or not isinstance(remarks, str):
+            return jsonify({'error': 'prescription and remarks must be text'}), 400
+        appointmentsCollection.update_one({'_id': appointment['_id']}, {'$set': {
+            'prescription': prescription,
+            'remarks': remarks
             }})
         return jsonify({"status": "success"})
     except Exception as e:
         return jsonify({'error': f'{str(e)}'})
-
 
 @doctor_routes.post('/test')
 def testget():

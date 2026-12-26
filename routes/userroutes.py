@@ -153,8 +153,27 @@ def get_search_results():
 @user_routes.post('/submit/appointment')
 def submit_appointment():
     try:
+        body = request.get_json(silent=True) or {}
+        doctorid, date, time_slot = body.get('doctorid'), body.get('date'), body.get('timeSlot')
+        if not all(isinstance(v, str) and v for v in (doctorid, date, time_slot)):
+            return jsonify({'error': 'doctorid, date and timeSlot are required'}), 400
+        try:
+            datetime.strptime(date, '%Y-%m-%d')
+        except ValueError:
+            return jsonify({'error': 'date must be YYYY-MM-DD'}), 400
+        doctor = doc_collection.find_one({'doctorid': doctorid})
+        if doctor is None:
+            return jsonify({'error': 'Doctor not found'}), 404
+        # Only doctorid, date and timeSlot come from the patient. Everything else is set here,
+        # so a patient cannot create an appointment that already has a status, remarks or prescription.
         data = {
-            **request.get_json(),
+            'doctorid': doctorid,
+            'date': date,
+            'timeSlot': time_slot,
+            'hospitalname': doctor.get('hospitalname'),
+            'doctortype': doctor.get('doctortype'),
+            'doctorName': f"{doctor.get('firstname', '')} {doctor.get('lastname', '')}".strip(),
+            'status': 'TODO',
             'username': session.get('username')
         }
         appointments_collection.insert_one(data)
